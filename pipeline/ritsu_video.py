@@ -24,7 +24,7 @@ from tts_gemini import vertex_key
 OUT = ROOT / "audio" / "samples_char" / "video"
 PROJECT = "344821173333"
 REGION = "us-central1"
-MODELS = ["veo-3.1-fast-generate-001", "veo-3.0-fast-generate-001"]
+MODELS = ["veo-3.1-lite-generate-001", "veo-3.1-fast-generate-001"]  # Lite を先に（2026-12-22 見比べで、描きはFastと同じ・元の絵に戻りやすい・安い）
 STYLE = ("Keep the exact anime illustration style, line art and colors of the input image; the character's face, hair and outfit must stay exactly the same "
          "throughout. Smooth gentle animation, no text, no letters, no extra people. ")
 

@@ -2653,6 +2653,7 @@ html[data-costume="hoshiyomi"] { --kit-a: #d9b45a; --kit-b: #e8c35a; --kit-deep:
 html[data-costume="hakama"] { --kit-a: #e58fae; --kit-b: #f49bb9; --kit-deep: #5b2a43; --kit-deep2: #7a3a5c; --kit-on: #fff1f6; }
 html[data-costume="diva"] { --kit-a: #c9a7ff; --kit-b: #9fe8ff; --kit-deep: #1b1640; --kit-deep2: #2a2350; --kit-on: #f6efff; }
 html[data-costume="rock"] { --kit-a: #ff4d5e; --kit-b: #ff8b95; --kit-deep: #160a0c; --kit-deep2: #2a1215; --kit-on: #fff0f1; }
+html[data-costume="march"] { --kit-a: #f2b32a; --kit-b: #ffd75e; --kit-deep: #5a3a00; --kit-deep2: #7a5208; --kit-on: #fffaf0; }
 html[data-costume="nocturne"] { --kit-a: #b9b5d6; --kit-b: #dcd8ef; --kit-deep: #14101f; --kit-deep2: #241c36; --kit-on: #ece8f7; }
 html[data-costume="yukihana"] { --kit-a: #8ccbe8; --kit-b: #c6ecff; --kit-deep: #16264f; --kit-deep2: #22386a; --kit-on: #eef9ff; }
 html[data-costume] .ritsu-bubble {
@@ -2891,6 +2892,8 @@ html[data-world="rock"] { --brand: #ff5a68; --brand-hover: #ff8b95; --brand-soft
 html[data-world="rock"] body { background: linear-gradient(#090506, #1c0d10 70%, #2c1216) fixed; }
 html[data-world="hakama"] { --brand: #bf4f76; --brand-hover: #a84066; --brand-soft: rgba(191, 79, 118, 0.12); --bg: #fffafb; --bg-subtle: #fdf0f4; --chrome: #fff3f7; --border: #f0cdd8; --border-subtle: #f6dfe6; }
 html[data-world="hakama"] body { background: linear-gradient(#fff4f8, #fdeef3) fixed; }
+html[data-world="march"] { --brand: #b87800; --brand-hover: #9a6400; --brand-soft: rgba(242, 179, 42, 0.14); --bg: #fffdf7; --bg-subtle: #fff6df; --chrome: #fffaf0; --border: #f1dca8; --border-subtle: #f7e9c6; }
+html[data-world="march"] body { background: linear-gradient(#eef7ff, #fffaf0) fixed; }
 html[data-world="yukihana"] { --brand: #a9dcff; --brand-hover: #c6ecff; --brand-soft: rgba(169, 220, 255, 0.14); --bg: #0f1a38; --bg-subtle: #162347; --chrome: #0b1330; --border: #2c3c6c; --border-subtle: #223058; }
 html[data-world="yukihana"] body { background: linear-gradient(#090f26, #142048 70%, #1f2d5e) fixed; }
 /* 明るい色の地の文字は濃い色に（:where で詳しさを上げず、ボタンごとの色の指定はそのまま） */
@@ -3004,6 +3007,7 @@ html[data-fx~="listenstage"] .listen::before {
   20%, 60% { opacity: 1; }
 }
 .react-bolt,
+.react-note,
 .react-page,
 .react-crystal {
   position: fixed;
@@ -3210,6 +3214,7 @@ button.admin-badge.off {
   .react-petals,
   .react-light,
   .react-bolt,
+  .react-note,
   .react-page,
   .react-crystal,
   .special-move-title {
@@ -3637,6 +3642,7 @@ html[data-world="hoshiyomi"]:has(.world-backdrop) { background: #0d1230; }
 html[data-world="nocturne"]:has(.world-backdrop) { background: #0d0a14; }
 html[data-world="yukihana"]:has(.world-backdrop) { background: #090f26; }
 html[data-world="hakama"]:has(.world-backdrop) { background: #fff4f8; }
+html[data-world="march"]:has(.world-backdrop) { background: #eef7ff; }
 .world-backdrop {
   position: fixed;
   inset: 0;
@@ -4237,6 +4243,93 @@ html:has(.world-backdrop) .page.playing main {
   opacity: 0;
 }
 .bolt-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 全画面の技（山吹のマーチ「山吹の大行進」） */
+.parade-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  cursor: pointer;
+  background: #dff0ff;
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+.parade-fx.on {
+  opacity: 1;
+}
+.parade-street {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+  opacity: 0.8;
+}
+.parade-pose {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  width: min(80vw, 52vh);
+  transform: translateX(-50%);
+  opacity: 0;
+}
+.parade-pose canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.parade-fall {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.parade-band {
+  position: absolute;
+  left: -10%;
+  top: 50%;
+  width: 120%;
+  height: min(62vw, 46vh);
+  overflow: hidden;
+  background: linear-gradient(100deg, #f2b32a, #ffd75e 55%, #fff3c4);
+  border-block: 3px solid #fff;
+  box-shadow: 0 0 50px #0005;
+  opacity: 0;
+  transform: translateY(-50%) rotate(-7deg);
+}
+.parade-band::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, #ffffff38 0 10px, transparent 10px 46px);
+}
+.parade-band img {
+  position: absolute;
+  right: 9%;
+  top: 50%;
+  height: 178%;
+  max-width: none;
+  transform: translateY(-44%) rotate(7deg);
+}
+.parade-name {
+  position: absolute;
+  left: 21%;
+  top: 50%;
+  color: #fff;
+  font: 900 min(7vw, 38px) / 1.25 "Hiragino Maru Gothic ProN", "Zen Maru Gothic", sans-serif;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  text-shadow: 0 2px 0 #b87800, 0 0 14px #b87800;
+  transform: translateY(-50%) rotate(7deg);
+}
+.parade-flash {
   position: absolute;
   inset: 0;
   background: #fff;

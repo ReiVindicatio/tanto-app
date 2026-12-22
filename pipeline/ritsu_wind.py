@@ -43,7 +43,11 @@ SETS = {"hoshiyomi": {"wind": dict(neck=(264, 542), head=(280, 409), headr=155, 
         "hakama": {"wind": dict(neck=(490, 590), head=(490, 450), headr=170, reach=360, right=0, file="sit-wind-smile.png"),
                    "keypose": dict(neck=(520, 345), head=(527, 270), headr=90, reach=560, right=0, file="key-pose.png"),
                    "face_box": (340 / 1024, 360 / 1024, 640 / 1024, 590 / 1024), "width": 900, "cloth": False, "clean": True,
-                   "birds": {"stand": ("bird", False, 0, True), "up": ("bird-up", True, 0, False), "down": ("bird-down", False, 0, False), "tilt": ("bird", False, -13, True), "happy": ("bird-happy", False, 0, True)}}}
+                   "birds": {"stand": ("bird", False, 0, True), "up": ("bird-up", True, 0, False), "down": ("bird-down", False, 0, False), "tilt": ("bird", False, -13, True), "happy": ("bird-happy", False, 0, True)}},
+        "march": {"wind": dict(neck=(535, 515), head=(540, 410), headr=100, reach=220, right=0, hair_to=640, hair_blue=0.6, plume=(500, 60, 780, 255),
+                               file="sit-wind-smile.png"),
+                  "keypose": dict(neck=(515, 335), head=(510, 270), headr=72, reach=560, right=0, hair_blue=0.6, plume=(500, 30, 700, 205), hair_to=410, fill=5, file="key-pose.png"),
+                  "face_box": (400 / 1024, 330 / 1024, 680 / 1024, 520 / 1024), "width": 620, "cloth": False, "clean": True}}
 # 口パクは、声が流れる表情（5つ）だけ
 TALK = "normal smile think happy sad".split()
 FACES = "normal think happy sad sleepy surprised smug jito blink".split() + [f"{f}-talk" for f in TALK]
@@ -62,7 +66,8 @@ def crop_box(im: Image.Image, pad: int) -> tuple[int, int, int, int]:
     return max(0, x0 - pad), max(0, y0 - pad), min(im.width, x1 + pad), min(im.height, y1 + pad)
 
 
-def weight(im: Image.Image, box: tuple, neck: tuple, head: tuple, headr: int, reach: int, right: int, cloth: bool = True, limit: tuple | None = None, hair_to: int | None = None) -> Image.Image:
+def weight(im: Image.Image, box: tuple, neck: tuple, head: tuple, headr: int, reach: int, right: int, cloth: bool = True, limit: tuple | None = None, hair_to: int | None = None,
+           hair_blue: float | None = None, plume: tuple | None = None) -> Image.Image:
     a = np.asarray(im).astype(float)
     h, w, _ = a.shape
     r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
@@ -76,12 +81,17 @@ def weight(im: Image.Image, box: tuple, neck: tuple, head: tuple, headr: int, re
         return t * t * (3 - 2 * t)
 
     hairish = (r - g > 32) & (lum > 105)
+    if hair_blue is not None:  # 髪と同じく赤みのある服（マーチの山吹の上着・金の縁）は、青みの少なさで髪から外す
+        hairish &= b > r * hair_blue
     cape = (b >= r - 4) & (lum < 125) & (al > 128)
     if right:
         cape |= (xx > nx + right) & (yy > ny - 30) & (al > 128) & ~hairish
     if limit:  # マントのある範囲だけ（紺のドレスや帽子もマントと同じ色なので、色だけでは分けられない）
         cape &= (xx > nx + limit[0]) & (yy > ny + limit[1]) & (yy < ny + limit[2])
     hair = hairish & (al > 128) & (dh > headr * 0.8)
+    if plume:  # 帽子の羽根：上着と同じ色なので、範囲（元の絵の座標）で指定して髪と同じに揺らす
+        x0, y0, x1, y1 = plume
+        hair |= (r - g > 32) & (lum > 105) & (al > 128) & (xx >= x0 - box[0]) & (xx < x1 - box[0]) & (yy >= y0 - box[1]) & (yy < y1 - box[1])
     if hair_to is not None:  # 髪より下に赤い服があると、色だけでは髪と分けられない（ロッカーのタータン）
         hair &= yy < hair_to - box[1]
 
@@ -137,7 +147,7 @@ def main(cid: str) -> None:
     im = full.crop(box)
     width = conf["width"]
     save(im, dst / "wind-smile.webp", width)
-    weight(im, box, w["neck"], w["head"], w["headr"], w["reach"], w["right"], conf.get("cloth", True), w.get("limit"), w.get("hair_to")).save(dst / "wind-map.png")
+    weight(im, box, w["neck"], w["head"], w["headr"], w["reach"], w["right"], conf.get("cloth", True), w.get("limit"), w.get("hair_to"), w.get("hair_blue"), w.get("plume")).save(dst / "wind-map.png")
     for f in FACES:
         if not (src / f"{f}-patched.png").exists():
             print("まだない：", f, flush=True)
@@ -147,16 +157,27 @@ def main(cid: str) -> None:
         save(o, dst / f"wind-{f}.webp", width)
     print("wind", im.size, "体の中心", (w["neck"][0] - box[0]) / im.width, "縦横", width, round(im.height * width / im.width), flush=True)
     sit_full, sit_box, sit_im = full, box, im  # 耳の絵は座り絵に重ねるので、決めの絵で上書きする前に覚えておく
-    k = conf["keypose"]
+    k = conf.get("keypose")
+    if not k or not (src / k["file"]).exists():  # 決めポーズの絵がまだない（作る途中の衣装）
+        print("決めポーズの絵がまだない：座り絵だけ作った", flush=True)
+        return
     full = key(src / k["file"], False)
     if conf.get("clean"):
         full.putalpha(full.getchannel("A").point(lambda v: 0 if v < 64 else v))
+    if k.get("fill"):  # 白い服の陰が背景の緑に近いと、点々の穴が開く（マーチの白いズボン）。小さな穴だけふさぐ
+        al = full.getchannel("A")
+        closed = al.filter(ImageFilter.MaxFilter(k["fill"])).filter(ImageFilter.MinFilter(k["fill"]))
+        full.putalpha(Image.fromarray(np.maximum(np.asarray(al), np.asarray(closed))))
     box = crop_box(full, 60)
     im = full.crop(box)
     save(im, dst / "keypose.webp", 900)
-    weight(im, box, k["neck"], k["head"], k["headr"], k["reach"], k["right"], k.get("cloth", conf.get("cloth", True)), None, k.get("hair_to")).save(dst / "keypose-map.png")
+    weight(im, box, k["neck"], k["head"], k["headr"], k["reach"], k["right"], k.get("cloth", conf.get("cloth", True)), None, k.get("hair_to"), k.get("hair_blue"), k.get("plume")).save(dst / "keypose-map.png")
     print("keypose", 900, round(im.height * 900 / im.width), flush=True)
-    save(key(src / "cutin-face.png", False), dst / "cutin.webp", 800)
+    cut = key(src / "cutin-face.png", False)
+    if k.get("fill"):  # 白い手袋にも同じ穴が開く
+        al = cut.getchannel("A")
+        cut.putalpha(Image.fromarray(np.maximum(np.asarray(al), np.asarray(al.filter(ImageFilter.MaxFilter(k["fill"])).filter(ImageFilter.MinFilter(k["fill"]))))))
+    save(cut, dst / "cutin.webp", 800)
     if "ear" in conf:  # 耳を折った絵は、耳のまわりだけ重ねる。絵全体を重ねると律が二重に見えた（ユーザー）。表情を替えても使える
         ex0, ey0, ex1, ey1 = conf["ear_box"]
         e = key(src / conf["ear"], False).resize(sit_full.size).crop(sit_box)

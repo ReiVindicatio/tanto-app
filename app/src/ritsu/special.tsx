@@ -12,6 +12,7 @@ import { PagesLayer } from "./SignaturePages";
 import { IceLayer } from "./SignatureIce";
 import { SakuraLayer } from "./SignatureSakura";
 import { BoltLayer } from "./SignatureBolt";
+import { ParadeLayer } from "./SignatureParade";
 import { CurtainLayer } from "./SignatureCurtain";
 import { StageLightsHost, stageCheer } from "./StageLights";
 import { ScreenBirdHost } from "./ScreenBird";
@@ -136,7 +137,7 @@ export function SpecialMoveLayer() {
       {signature &&
         (() => {
           const kind = kitOf(signature).live?.signature;
-          const Layer = kind === "pages" ? PagesLayer : kind === "ice" ? IceLayer : kind === "sakura" ? SakuraLayer : kind === "curtain" ? CurtainLayer : kind === "bolt" ? BoltLayer : SignatureLayer;
+          const Layer = kind === "pages" ? PagesLayer : kind === "ice" ? IceLayer : kind === "sakura" ? SakuraLayer : kind === "curtain" ? CurtainLayer : kind === "bolt" ? BoltLayer : kind === "parade" ? ParadeLayer : SignatureLayer;
           return (
             <Layer
               key={signature}
@@ -370,6 +371,13 @@ function ReactionFx({ kind, correct }: { kind: Reaction; correct: boolean }) {
       </svg>
     );
   }
+  if (kind === "note") {
+    return (
+      <svg className={`react-note ${correct ? "ok" : "ng"}`} viewBox="-30 -40 60 80" aria-hidden="true">
+        <path d="M 6 -34 L 6 18 A 11 8 -20 1 1 -2 10 L -2 -26 Z M 6 -34 C 14 -30 22 -24 20 -12" fill={correct ? "#ffc93c" : "#9a9184"} stroke={correct ? "#a86a00" : "#5e574e"} strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
+      </svg>
+    );
+  }
   if (kind === "page") {
     return (
       <svg className={`react-page ${correct ? "ok" : "ng"}`} viewBox="-50 -36 100 72" aria-hidden="true">
@@ -406,7 +414,7 @@ function ReactionFx({ kind, correct }: { kind: Reaction; correct: boolean }) {
 
 /** 律が腰かけるもの（#1）。形が単純なのでコードで描く（AI の絵は頼んでいない人物が入った） */
 export function CostumeSeat({ kind }: { kind: Seat }) {
-  if (kind === "amp") return null; // アンプは座り絵に描いてある
+  if (kind === "amp" || kind === "drum") return null; // アンプ・大太鼓は座り絵に描いてある
   if (kind === "branch") {
     return (
       <svg className="moon-seat seat-branch" viewBox="0 0 200 110" aria-hidden="true">

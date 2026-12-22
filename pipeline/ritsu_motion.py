@@ -136,7 +136,10 @@ def encode(frames: list[np.ndarray], out: Path) -> list[np.ndarray]:
     while n > 2 and overlap(frames[n - 1], first) < GOOD:
         n -= 1
     end = n - 1
-    while end > 1 and np.abs(frames[end] - first).mean() < STILL:
+    diff = [np.abs(f - first).mean() for f in frames[:n]]
+    # 小さい物だけが動く動画（足もとのアヒルなど）は、どのコマも STILL に届かない。いちばん動いたところの3割を目安にする
+    still = STILL if max(diff) >= STILL else max(diff) * 0.3
+    while end > 1 and diff[end] < still:
         end -= 1
     while end < n - 1 and overlap(frames[end], first) < GOOD:  # 戻りきるまで待つ
         end += 1

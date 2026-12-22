@@ -257,7 +257,46 @@ function StickerArt(p: ArtProps) {
   );
 }
 
-const ARTS = { sky: SkyArt, tree: TreeArt, crowd: CrowdArt, shelf: ShelfArt, castle: CastleArt, stickers: StickerArt };
+const NOTE_COLORS: Record<string, string> = { kenpo: "#d98a00", minpo: "#e0566a", shoho: "#2f8fd0", minso: "#8a5fd0", keiho: "#e07a2e", keiso: "#3aa56a", gyosei: "#7a6a58" };
+
+/** 山吹のマーチ：楽譜。科目ごとに1段の五線で、正解した肢8個で音符が1つ並ぶ（1段16個でできあがり） */
+function ScoreArt(p: ArtProps) {
+  return (
+    <>
+      <rect width="360" height="460" fill="#fffaf0" />
+      <rect x="8" y="8" width="344" height="444" fill="none" stroke="#f2b32a" strokeWidth="2" />
+      {SUBJECT_ORDER.map((s, k) => {
+        const top = 30 + k * 60;
+        const n = Math.min(16, Math.floor(countOf(p, s) / 8));
+        return (
+          <g key={s} onClick={() => p.pick(s)} className="sky-group">
+            <rect x="0" y={top - 14} width="360" height="56" fill="transparent" />
+            <text x="22" y={top + 20} fontSize="9" textAnchor="middle" fill={NOTE_COLORS[s]}>{SUBJECT_NAME[s].slice(0, 2)}</text>
+            {[0, 1, 2, 3, 4].map((l) => (
+              <line key={l} x1="40" x2="344" y1={top + l * 7} y2={top + l * 7} stroke="#c9b48a" strokeWidth="0.8" />
+            ))}
+            <line x1="344" x2="344" y1={top} y2={top + 28} stroke="#c9b48a" strokeWidth={n >= 16 ? 2.4 : 0.8} />
+            {Array.from({ length: n }, (_, b) => {
+              const h = hash(`${s}${b}`);
+              const step = (h % 9) - 2; // 下第一間〜上第一間あたり
+              const x = 58 + b * 18;
+              const y = top + 28 - step * 3.5;
+              const up = step < 4;
+              return (
+                <g key={b}>
+                  <ellipse cx={x} cy={y} rx="4.2" ry="3" transform={`rotate(-20 ${x} ${y})`} fill={NOTE_COLORS[s]} />
+                  <line x1={up ? x + 3.8 : x - 3.8} x2={up ? x + 3.8 : x - 3.8} y1={y} y2={up ? y - 20 : y + 20} stroke={NOTE_COLORS[s]} strokeWidth="1.2" />
+                </g>
+              );
+            })}
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
+const ARTS = { sky: SkyArt, tree: TreeArt, crowd: CrowdArt, shelf: ShelfArt, castle: CastleArt, stickers: StickerArt, score: ScoreArt };
 
 /** 衣装ごとに育つもの：正解した肢から作る。解かなくても減らない。見た目だけで、学習の内容は変わらない */
 export function GrowTab({ theme }: { theme: string }) {

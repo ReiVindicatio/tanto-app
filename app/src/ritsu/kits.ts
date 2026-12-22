@@ -1,7 +1,7 @@
 // 特別な衣装の固有の仕組み（docs/ritsu-special-ideas.md）：絵だけでなく、座る場所・粒・答えたときの反応・育つもの・画面の色を衣装ごとに持つ
-export type Seat = "moon" | "branch" | "spot" | "book" | "ice" | "amp";
-export type Reaction = "scale" | "petals" | "light" | "page" | "crystal" | "bolt";
-export type Grow = "sky" | "tree" | "crowd" | "shelf" | "castle" | "stickers";
+export type Seat = "moon" | "branch" | "spot" | "book" | "ice" | "amp" | "drum";
+export type Reaction = "scale" | "petals" | "light" | "page" | "crystal" | "bolt" | "note";
+export type Grow = "sky" | "tree" | "crowd" | "shelf" | "castle" | "stickers" | "score";
 
 export type Kit = {
   /** 律のまわりの粒・答えたときに飛ぶもの */
@@ -32,7 +32,7 @@ export type Kit = {
   /** 律のページの動画が古い服のままなので、流さない */
   noStageVideo?: boolean;
   /** 生きた座り絵と全画面の技がある衣装（1着ずつ作る）。strength・dir は絵の動く強さと向き、flip は左右反転（律は画面の右端にいるので、右へ流れる絵は反転する）。 */
-  live?: { kind: "cape" | "books" | "ring" | "branch" | "stage" | "amp"; signature: "meteor" | "pages" | "ice" | "sakura" | "curtain" | "bolt"; strength: number; dir: [number, number]; flip: boolean; scale?: boolean };
+  live?: { kind: "cape" | "books" | "ring" | "branch" | "stage" | "amp" | "drum"; signature: "meteor" | "pages" | "ice" | "sakura" | "curtain" | "bolt" | "parade"; strength: number; dir: [number, number]; flip: boolean; scale?: boolean };
 };
 
 export const KITS: Record<string, Kit> = {
@@ -114,6 +114,22 @@ export const KITS: Record<string, Kit> = {
     noStageVideo: true,
     motions: { clips: [{ name: "guitar" }, { name: "nod" }, { name: "pick" }, { name: "bolt" }, { name: "amp" }, { name: "sticker" }, { name: "cocoa" }, { name: "neon" }, { name: "feedback", rare: true }, { name: "cat", rare: true }], geo: [-0.2327, -0.8108, 1.4654] },
     live: { kind: "amp", signature: "bolt", strength: 0.45, dir: [1, 0], flip: false },
+  },
+  march: {
+    particle: "♪",
+    seat: "drum",
+    reaction: "note",
+    grow: "score",
+    growName: "楽譜",
+    unit: "音符",
+    pal: "アヒルの子",
+    evo: ["見習い", "鼓手", "先頭の指揮者"],
+    chapters: ["第一話　公園のマーチ", "第二話　そろわない歩調", "第三話　青空のパレード"],
+    world: { name: "パレードの通り", dark: false },
+    worldBg: "bg.webp",
+    noStageVideo: true,
+    motions: { clips: [{ name: "drum" }, { name: "climb" }, { name: "hat" }, { name: "confetti" }, { name: "plume" }, { name: "count" }, { name: "salute" }, { name: "doze" }, { name: "toss", rare: true }, { name: "parade", rare: true }], geo: [-0.2548, -0.9405, 1.5097] },
+    live: { kind: "drum", signature: "parade", strength: 0.45, dir: [1, 0], flip: false },
   },
   yukihana: {
     particle: "❄",

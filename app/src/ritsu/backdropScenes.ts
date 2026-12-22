@@ -1,4 +1,4 @@
-// 課金衣装の動く背景を描く（docs/ritsu-special-ideas.md）。星詠み＝星のまたたきと流れ星、司書＝ほこりと紙、雪花＝雪とオーロラ、袴＝花びら、ロッカー＝雨とネオンの路地。
+// 課金衣装の動く背景を描く（docs/ritsu-special-ideas.md）。星詠み＝星のまたたきと流れ星、司書＝ほこりと紙、雪花＝雪とオーロラ、袴＝花びら、ロッカー＝雨とネオンの路地、マーチ＝紙吹雪の舞うパレードの通り。
 // 問題文の後ろを通るので、どれも淡く、数を絞る。端末の負担を抑えるため 30fps まで。画面が隠れている間は止まる
 type Size = { w: number; h: number };
 type Scene = (c: CanvasRenderingContext2D, s: Size, now: number, dt: number) => void;
@@ -272,7 +272,42 @@ function alley(size: Size): Scene {
   };
 }
 
-const SCENES: Record<string, (size: Size) => Scene> = { hoshiyomi: stars, nocturne: library, yukihana: snow, hakama: petals, rock: alley };
+/** 山吹のマーチ：青空のパレードの通り。絵を薄く敷き、紙吹雪がゆっくり舞う。明るい背景なので、文字の邪魔にならないよう絵も紙吹雪も淡く */
+function parade(size: Size): Scene {
+  const photo = new Image();
+  photo.src = `${import.meta.env.BASE_URL}special/march/bg.webp`;
+  const colors = ["#f2b32a", "#ffffff", "#ffd75e", "#7cc6f2", "#f7a1b5", "#9fe0c2"];
+  const bits = Array.from({ length: countFor(size, 14000, 16, 48) }, () => ({ x: Math.random(), y: Math.random(), w: rand(5, 9), v: rand(14, 30), p: rand(0, 6.28), s: rand(0.6, 1.4), color: colors[Math.floor(Math.random() * colors.length)] }));
+  return (c, { w, h }, now, dt) => {
+    const t = now / 1000;
+    c.fillStyle = "#eef7ff";
+    c.fillRect(0, 0, w, h);
+    if (photo.complete && photo.naturalWidth) {
+      const k = Math.max(w / photo.naturalWidth, h / photo.naturalHeight);
+      c.globalAlpha = 0.3;
+      c.drawImage(photo, (w - photo.naturalWidth * k) / 2, (h - photo.naturalHeight * k) / 2, photo.naturalWidth * k, photo.naturalHeight * k);
+      c.globalAlpha = 1;
+    }
+    for (const b of bits) {
+      b.y += (b.v * dt) / h;
+      if (b.y > 1.03) {
+        b.y = -0.03;
+        b.x = Math.random();
+      }
+      c.save();
+      c.translate(b.x * w + Math.sin(t * b.s + b.p) * 18, b.y * h);
+      c.rotate(t * b.s + b.p);
+      c.scale(1, Math.cos(t * b.s * 2.4 + b.p));
+      c.globalAlpha = 0.55;
+      c.fillStyle = b.color;
+      c.fillRect(-b.w / 2, -b.w * 0.28, b.w, b.w * 0.56);
+      c.restore();
+    }
+    c.globalAlpha = 1;
+  };
+}
+
+const SCENES: Record<string, (size: Size) => Scene> = { hoshiyomi: stars, nocturne: library, yukihana: snow, hakama: petals, rock: alley, march: parade };
 
 /** 動く背景のある衣装か（歌姫は舞台照明がその役をする） */
 export const hasBackdrop = (theme: string) => theme in SCENES;
